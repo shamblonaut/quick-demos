@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aarogya Sahayak - Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 60px;
+        height: 34px;
+      }
+      .toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #4f46e5;
+        transition: 0.4s;
+        border-radius: 34px;
+      }
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 26px;
+        width: 26px;
+        left: 4px;
+        bottom: 4px;
+        background-color: white;
+        transition: 0.4s;
+        border-radius: 50%;
+      }
+      input:checked + .slider {
+        background-color: #10b981;
+      }
+      input:checked + .slider:before {
+        transform: translateX(26px);
+      }
+      .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 50;
+      }
+      .symptom-icon {
+        transition: all 0.2s ease-in-out;
+      }
+      .symptom-icon.selected {
+        background-color: #e0e7ff;
+        border-color: #4f46e5;
+        transform: scale(1.05);
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 text-gray-800">
+    <div id="app" class="max-w-7xl mx-auto p-4 md:p-6">
+      <!-- Header -->
+      <header
+        class="bg-white shadow-sm rounded-xl p-4 mb-6 flex justify-between items-center"
+      >
+        <div class="flex items-center space-x-3">
+          <svg
+            class="w-10 h-10 text-indigo-600"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.5"
+            stroke="currentColor"
+          >
+            <path
+              xmlns="http://www.w3.org/2000/svg"
+              d="M15 19C16.1046 19 17 18.1046 17 17C17 15.8954 16.1046 15 15 15H10C8.89543 15 8 14.1046 8 13C8 12.2597 8.4022 11.6134 9 11.2676M12 19H10M15 11H17C18.6569 11 20 9.65685 20 8C20 6.34315 18.6569 5 17 5H8M12 3V21M8 5H6C4.89543 5 4 5.89543 4 7C4 8.10457 4.89543 9 6 9C7.10457 9 8 8.10457 8 7V6.5V5Z"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <h1 class="text-2xl font-bold text-gray-800">Aarogya Sahayak</h1>
+        </div>
+        <div class="flex items-center space-x-4">
+          <span id="sahayak-label" class="font-semibold text-indigo-600"
+            >Sahayak Portal</span
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="portal-toggle" />
+            <span class="slider"></span>
+          </label>
+          <span id="doctor-label" class="font-semibold text-gray-400"
+            >Doctor Portal</span
+          >
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main>
+        <!-- Sahayak Portal -->
+        <div id="sahayak-portal">
+          <!-- Sahayak Welcome & Actions -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="md:col-span-2 bg-white p-6 rounded-xl shadow-sm">
+              <h2 class="text-xl font-semibold mb-1">
+                Welcome, Sahayak Anjali!
+              </h2>
+              <p class="text-gray-600 mb-4">
+                You are the vital link to healthcare in your community.
+              </p>
+              <button
+                onclick="openModal('registerPatientModal')"
+                class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors"
+              >
+                + Register New Patient
+              </button>
+            </div>
+            <div
+              class="bg-white p-6 rounded-xl shadow-sm flex flex-col justify-center items-center"
+            >
+              <p class="text-gray-600 mb-2">Today's Appointments</p>
+              <p
+                id="sahayak-appointment-count"
+                class="text-4xl font-bold text-indigo-600"
+              >
+                0
+              </p>
+            </div>
+          </div>
+
+          <!-- Today's Appointments List -->
+          <div class="bg-white p-6 rounded-xl shadow-sm mb-6">
+            <h3 class="text-lg font-semibold mb-4">Today's Appointments</h3>
+            <div id="sahayak-appointments-list" class="space-y-4">
+              <!-- Appointments will be injected here -->
+            </div>
+          </div>
+
+          <!-- All Patients List -->
+          <div class="bg-white p-6 rounded-xl shadow-sm">
+            <h3 class="text-lg font-semibold mb-4">Registered Patients</h3>
+            <div id="patients-list" class="space-y-3">
+              <!-- Patient list will be injected here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Doctor Portal -->
+        <div id="doctor-portal" class="hidden">
+          <!-- Doctor Welcome -->
+          <div class="bg-white p-6 rounded-xl shadow-sm mb-6">
+            <h2 class="text-xl font-semibold mb-1">
+              Welcome, Dr. Priya Sharma!
+            </h2>
+            <p class="text-gray-600">
+              Here are your upcoming consultations for today.
+            </p>
+          </div>
+          <!-- Doctor Appointments List -->
+          <div class="bg-white p-6 rounded-xl shadow-sm">
+            <h3 class="text-lg font-semibold mb-4">Upcoming Appointments</h3>
+            <div id="doctor-appointments-list" class="space-y-4">
+              <!-- Appointments will be injected here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Consultation View (Shared) -->
+        <div id="consultation-view" class="hidden">
+          <!-- Will be dynamically populated -->
+        </div>
+      </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Register Patient Modal -->
+    <div
+      id="registerPatientModal"
+      class="modal-backdrop hidden"
+      onclick="closeModal('registerPatientModal')"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl w-full max-w-lg m-4"
+        onclick="event.stopPropagation()"
+      >
+        <div class="p-6 border-b">
+          <h3 class="text-xl font-semibold">Register New Patient</h3>
+        </div>
+        <div class="p-6">
+          <form id="registerPatientForm" onsubmit="registerPatient(event)">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1"
+                  >Full Name</label
+                >
+                <input
+                  type="text"
+                  id="patientName"
+                  required
+                  class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1"
+                  >Age</label
+                >
+                <input
+                  type="number"
+                  id="patientAge"
+                  required
+                  class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                />
+              </div>
+            </div>
+            <div class="mb-6">
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Chief Complaints</label
+              >
+              <div
+                id="symptom-icons"
+                class="grid grid-cols-3 sm:grid-cols-5 gap-3"
+              >
+                <!-- Symptom icons will be added here -->
+              </div>
+            </div>
+            <div class="flex justify-end space-x-3">
+              <button
+                type="button"
+                onclick="closeModal('registerPatientModal')"
+                class="bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700"
+              >
+                Register Patient
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Book Appointment Modal -->
+    <div
+      id="bookAppointmentModal"
+      class="modal-backdrop hidden"
+      onclick="closeModal('bookAppointmentModal')"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl w-full max-w-md m-4"
+        onclick="event.stopPropagation()"
+      >
+        <div class="p-6 border-b">
+          <h3 class="text-xl font-semibold">
+            Book Appointment for
+            <span id="bookingPatientName" class="text-indigo-600"></span>
+          </h3>
+        </div>
+        <div class="p-6">
+          <form id="bookAppointmentForm" onsubmit="bookAppointment(event)">
+            <input type="hidden" id="bookingPatientId" />
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Select Doctor</label
+              >
+              <select
+                id="doctorSelect"
+                class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+              >
+                <!-- Doctors will be populated here -->
+              </select>
+            </div>
+            <div class="mb-6">
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Select Time Slot</label
+              >
+              <select
+                id="timeSlotSelect"
+                class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+              >
+                <!-- Time slots will be populated here -->
+              </select>
+            </div>
+            <div class="flex justify-end space-x-3">
+              <button
+                type="button"
+                onclick="closeModal('bookAppointmentModal')"
+                class="bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-700"
+              >
+                Confirm Booking
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // --- DEMO DATA ---
+      let doctors = [
+        { id: 1, name: "Dr. Priya Sharma", specialty: "General Physician" },
+        { id: 2, name: "Dr. Arjun Gupta", specialty: "Pediatrician" },
+        { id: 3, name: "Dr. Meera Desai", specialty: "Cardiologist" },
+      ];
+
+      let patients = [
+        { id: 101, name: "Ramesh Kumar", age: 45 },
+        { id: 102, name: "Sita Devi", age: 32 },
+        { id: 103, name: "Gopal Verma", age: 68 },
+      ];
+
+      const today = new Date().toISOString().slice(0, 10);
+
+      let appointments = [
+        {
+          id: 1001,
+          patientId: 102,
+          doctorId: 2,
+          time: "11:00 AM",
+          date: today,
+          symptoms: ["Fever", "Cough"],
+          status: "Upcoming",
+          prescription: null,
+        },
+        {
+          id: 1002,
+          patientId: 103,
+          doctorId: 1,
+          time: "11:30 AM",
+          date: today,
+          symptoms: ["Headache"],
+          status: "Upcoming",
+          prescription: null,
+        },
+      ];
+
+      const symptoms = [
+        {
+          name: "Fever",
+          icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.362-3.797z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214C14.318 4.045 13.17 3 12 3s-2.318 1.045-3.362 2.214m5.724 0a3.375 3.375 0 00-5.724 0z"></path>`,
+        },
+        {
+          name: "Cough",
+          icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />`,
+        },
+        {
+          name: "Headache",
+          icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 01-6.364 0M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9 9.563V9.563a2.25 2.25 0 014.5 0V9.563a2.25 2.25 0 01-4.5 0z" />`,
+        },
+        {
+          name: "Stomach Pain",
+          icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75l3 3m0 0l3-3m-3 3v-7.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />`,
+        },
+        {
+          name: "Dizziness",
+          icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0011.667 0l3.182-3.182m0 0a8.25 8.25 0 00-11.667 0l-3.182 3.182m-3.181-3.183l-3.181-3.182a8.25 8.25 0 0111.667 0l3.182 3.182" />`,
+        },
+      ];
+
+      let currentView = "sahayak"; // 'sahayak', 'doctor'
+      let currentConsultationId = null;
+
+      // --- UI RENDERING FUNCTIONS ---
+      function renderAll() {
+        renderPatientList();
+        renderSahayakAppointments();
+        renderDoctorAppointments();
+        updateAppointmentCounts();
+        populateDoctorSelect();
+        populateTimeSlots();
+        populateSymptomIcons();
+      }
+
+      function populateSymptomIcons() {
+        const container = document.getElementById("symptom-icons");
+        container.innerHTML = symptoms
+          .map(
+            (symptom) => `
+                <div class="symptom-icon border-2 border-gray-200 rounded-lg p-3 text-center cursor-pointer flex flex-col items-center justify-center space-y-2" data-symptom="${symptom.name}" onclick="toggleSymptom(this)">
+                    <svg class="w-8 h-8 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">${symptom.icon}</svg>
+                    <span class="text-xs font-medium text-gray-700">${symptom.name}</span>
+                </div>
+            `
+          )
+          .join("");
+      }
+
+      function renderPatientList() {
+        const list = document.getElementById("patients-list");
+        if (patients.length === 0) {
+          list.innerHTML = `<p class="text-gray-500">No patients registered yet.</p>`;
+          return;
+        }
+        list.innerHTML = patients
+          .map(
+            (p) => `
+                <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
+                    <div>
+                        <p class="font-semibold">${p.name}</p>
+                        <p class="text-sm text-gray-500">Age: ${p.age}</p>
+                    </div>
+                    <button onclick="openBookingModal(${p.id})" class="bg-green-100 text-green-800 font-semibold py-2 px-4 rounded-lg hover:bg-green-200 text-sm">Book Appointment</button>
+                </div>
+            `
+          )
+          .join("");
+      }
+
+      function renderSahayakAppointments() {
+        const list = document.getElementById("sahayak-appointments-list");
+        const todaysAppointments = appointments.filter((a) => a.date === today);
+        if (todaysAppointments.length === 0) {
+          list.innerHTML = `<p class="text-gray-500">No appointments scheduled for today.</p>`;
+          return;
+        }
+        list.innerHTML = todaysAppointments
+          .map((a) => {
+            const patient = patients.find((p) => p.id === a.patientId);
+            const doctor = doctors.find((d) => d.id === a.doctorId);
+            return `
+                    <div class="border border-gray-200 p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <p class="font-bold">${patient.name}</p>
+                            <p class="text-sm text-gray-600">With ${
+                              doctor.name
+                            } at <span class="font-semibold text-indigo-600">${
+              a.time
+            }</span></p>
+                            <p class="text-xs text-gray-500 mt-1">Symptoms: ${a.symptoms.join(
+                              ", "
+                            )}</p>
+                        </div>
+                        ${
+                          a.status === "Upcoming"
+                            ? `<button onclick="startConsultation(${a.id}, 'sahayak')" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700">Start Call</button>`
+                            : `<span class="text-green-600 font-semibold">Completed</span>`
+                        }
+                    </div>
+                `;
+          })
+          .join("");
+      }
+
+      function renderDoctorAppointments() {
+        const list = document.getElementById("doctor-appointments-list");
+        const todaysAppointments = appointments.filter((a) => a.date === today);
+        if (todaysAppointments.length === 0) {
+          list.innerHTML = `<p class="text-gray-500">No appointments scheduled for today.</p>`;
+          return;
+        }
+        list.innerHTML = todaysAppointments
+          .map((a) => {
+            const patient = patients.find((p) => p.id === a.patientId);
+            return `
+                    <div class="border border-gray-200 p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <p class="font-bold">${patient.name} (Age: ${
+              patient.age
+            })</p>
+                            <p class="text-sm text-gray-600">Appointment at <span class="font-semibold text-green-600">${
+                              a.time
+                            }</span></p>
+                             <p class="text-xs text-gray-500 mt-1">Reported Symptoms: ${a.symptoms.join(
+                               ", "
+                             )}</p>
+                        </div>
+                        ${
+                          a.status === "Upcoming"
+                            ? `<button onclick="startConsultation(${a.id}, 'doctor')" class="bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-700">Start Consultation</button>`
+                            : `<span class="text-gray-500 font-semibold">Completed</span>`
+                        }
+                    </div>
+                `;
+          })
+          .join("");
+      }
+
+      function updateAppointmentCounts() {
+        const todaysAppointmentsCount = appointments.filter(
+          (a) => a.date === today
+        ).length;
+        document.getElementById("sahayak-appointment-count").innerText =
+          todaysAppointmentsCount;
+      }
+
+      // --- EVENT HANDLERS & LOGIC ---
+      document
+        .getElementById("portal-toggle")
+        .addEventListener("change", (e) => {
+          const sahayakPortal = document.getElementById("sahayak-portal");
+          const doctorPortal = document.getElementById("doctor-portal");
+          const sahayakLabel = document.getElementById("sahayak-label");
+          const doctorLabel = document.getElementById("doctor-label");
+
+          if (e.target.checked) {
+            // Doctor view
+            currentView = "doctor";
+            sahayakPortal.classList.add("hidden");
+            doctorPortal.classList.remove("hidden");
+            sahayakLabel.classList.remove("text-indigo-600");
+            sahayakLabel.classList.add("text-gray-400");
+            doctorLabel.classList.add("text-green-600");
+            doctorLabel.classList.remove("text-gray-400");
+          } else {
+            // Sahayak view
+            currentView = "sahayak";
+            sahayakPortal.classList.remove("hidden");
+            doctorPortal.classList.add("hidden");
+            sahayakLabel.classList.add("text-indigo-600");
+            sahayakLabel.classList.remove("text-gray-400");
+            doctorLabel.classList.remove("text-green-600");
+            doctorLabel.classList.add("text-gray-400");
+          }
+          document.getElementById("consultation-view").classList.add("hidden");
+        });
+
+      function registerPatient(event) {
+        event.preventDefault();
+        const name = document.getElementById("patientName").value;
+        const age = document.getElementById("patientAge").value;
+        const selectedSymptoms = Array.from(
+          document.querySelectorAll(".symptom-icon.selected")
+        ).map((el) => el.dataset.symptom);
+
+        const newPatient = {
+          id: Date.now(),
+          name,
+          age: parseInt(age),
+        };
+        patients.push(newPatient);
+        console.log(
+          "Registered new patient:",
+          newPatient,
+          "with symptoms:",
+          selectedSymptoms
+        );
+
+        closeModal("registerPatientModal");
+        document.getElementById("registerPatientForm").reset();
+        document
+          .querySelectorAll(".symptom-icon.selected")
+          .forEach((el) => el.classList.remove("selected"));
+
+        renderPatientList();
+
+        // Auto-open booking modal after registration
+        openBookingModal(newPatient.id, selectedSymptoms);
+      }
+
+      function bookAppointment(event) {
+        event.preventDefault();
+        const patientId = parseInt(
+          document.getElementById("bookingPatientId").value
+        );
+        const doctorId = parseInt(
+          document.getElementById("doctorSelect").value
+        );
+        const time = document.getElementById("timeSlotSelect").value;
+        const patient = patients.find((p) => p.id === patientId);
+
+        // Find symptoms for this specific booking instance, they might not be stored with the patient record
+        const bookingSymptoms = JSON.parse(
+          document.getElementById("bookAppointmentForm").dataset.symptoms ||
+            "[]"
+        );
+
+        const newAppointment = {
+          id: Date.now(),
+          patientId,
+          doctorId,
+          time,
+          date: today,
+          symptoms: bookingSymptoms,
+          status: "Upcoming",
+          prescription: null,
+        };
+        appointments.push(newAppointment);
+        console.log("Booked new appointment:", newAppointment);
+
+        closeModal("bookAppointmentModal");
+        renderAll();
+      }
+
+      function startConsultation(appointmentId, portal) {
+        currentConsultationId = appointmentId;
+        const appointment = appointments.find((a) => a.id === appointmentId);
+        const patient = patients.find((p) => p.id === appointment.patientId);
+        const doctor = doctors.find((d) => d.id === appointment.doctorId);
+
+        const consultationView = document.getElementById("consultation-view");
+        document.getElementById("sahayak-portal").classList.add("hidden");
+        document.getElementById("doctor-portal").classList.add("hidden");
+        consultationView.classList.remove("hidden");
+
+        consultationView.innerHTML = `
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex justify-between items-center mb-4 border-b pb-4">
+                        <h2 class="text-2xl font-bold">Consultation in Progress</h2>
+                        <div class="text-right">
+                            <p class="font-semibold">${patient.name}, Age ${
+          patient.age
+        }</p>
+                            <p class="text-sm text-gray-500">with ${
+                              doctor.name
+                            }</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Video Feeds -->
+                        <div class="md:col-span-2 grid grid-cols-1 gap-4">
+                             <div class="bg-gray-900 text-white rounded-lg aspect-video flex items-center justify-center relative">
+                                <span class="text-xl">Doctor's Video Feed</span>
+                                <div class="absolute bottom-2 left-2 bg-black bg-opacity-50 px-2 py-1 rounded text-sm">${
+                                  doctor.name
+                                }</div>
+                            </div>
+                            <div class="bg-gray-800 text-white rounded-lg aspect-video flex items-center justify-center relative">
+                                <span class="text-xl">Patient / Sahayak Feed</span>
+                                <div class="absolute bottom-2 left-2 bg-black bg-opacity-50 px-2 py-1 rounded text-sm">${
+                                  patient.name
+                                }</div>
+                            </div>
+                        </div>
+
+                        <!-- Info & Prescription -->
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h3 class="font-semibold text-lg mb-3">Patient Information</h3>
+                            <div class="space-y-2 mb-4">
+                               <p><span class="font-medium">Symptoms:</span> ${appointment.symptoms.join(
+                                 ", "
+                               )}</p>
+                            </div>
+                            
+                            <hr class="my-4">
+
+                            <h3 class="font-semibold text-lg mb-3">E-Prescription</h3>
+                            ${
+                              portal === "doctor"
+                                ? `
+                                <textarea id="prescription-text" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500" rows="8" placeholder="Enter prescription details..."></textarea>
+                                <button onclick="submitPrescription(${appointment.id})" class="mt-4 w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700">Submit & End Call</button>
+                            `
+                                : `
+                                <div id="prescription-display" class="bg-white p-3 rounded-md min-h-[100px] border">
+                                    <p class="text-gray-500 italic">Waiting for doctor to submit prescription...</p>
+                                </div>
+                                <button onclick="endCall()" class="mt-4 w-full bg-red-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-red-700">End Call</button>
+                            `
+                            }
+                        </div>
+                    </div>
+                </div>
+            `;
+      }
+
+      function submitPrescription(appointmentId) {
+        const text = document.getElementById("prescription-text").value;
+        const appointment = appointments.find((a) => a.id === appointmentId);
+        appointment.prescription = text;
+        appointment.status = "Completed";
+
+        // Simulate real-time update on Sahayak's screen
+        if (document.getElementById("prescription-display")) {
+          document.getElementById(
+            "prescription-display"
+          ).innerHTML = `<pre class="whitespace-pre-wrap font-sans">${
+            text || "No prescription provided."
+          }</pre>`;
+        }
+
+        console.log("Submitted prescription:", text);
+        endCall();
+      }
+
+      function endCall() {
+        document.getElementById("consultation-view").classList.add("hidden");
+        if (currentView === "sahayak") {
+          document.getElementById("sahayak-portal").classList.remove("hidden");
+        } else {
+          document.getElementById("doctor-portal").classList.remove("hidden");
+        }
+        currentConsultationId = null;
+        renderAll();
+      }
+
+      // --- MODAL & UI HELPERS ---
+      function openModal(id) {
+        document.getElementById(id).classList.remove("hidden");
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.add("hidden");
+      }
+
+      function openBookingModal(patientId, symptoms = []) {
+        const patient = patients.find((p) => p.id === patientId);
+        document.getElementById("bookingPatientName").innerText = patient.name;
+        document.getElementById("bookingPatientId").value = patientId;
+        // Store symptoms in the form's dataset to pass them to the booking function
+        document.getElementById("bookAppointmentForm").dataset.symptoms =
+          JSON.stringify(symptoms);
+
+        openModal("bookAppointmentModal");
+      }
+
+      function toggleSymptom(element) {
+        element.classList.toggle("selected");
+      }
+
+      function populateDoctorSelect() {
+        const select = document.getElementById("doctorSelect");
+        select.innerHTML = doctors
+          .map(
+            (d) => `<option value="${d.id}">${d.name} (${d.specialty})</option>`
+          )
+          .join("");
+      }
+
+      function populateTimeSlots() {
+        const select = document.getElementById("timeSlotSelect");
+        const slots = [
+          "09:00 AM",
+          "09:30 AM",
+          "10:00 AM",
+          "10:30 AM",
+          "11:00 AM",
+          "11:30 AM",
+          "12:00 PM",
+          "02:00 PM",
+          "02:30 PM",
+          "03:00 PM",
+        ];
+        // Filter out already booked slots for today
+        const bookedTimes = appointments
+          .filter((a) => a.date === today)
+          .map((a) => a.time);
+        select.innerHTML = slots
+          .filter((slot) => !bookedTimes.includes(slot))
+          .map((s) => `<option value="${s}">${s}</option>`)
+          .join("");
+      }
+
+      // --- INITIALIZE APP ---
+      document.addEventListener("DOMContentLoaded", renderAll);
+    </script>
+  </body>
+</html>
